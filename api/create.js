@@ -1,4 +1,4 @@
-export default async function handler(req, res) {
+   module.exports = async (req, res) => {
   const { amount, produk, variant_id } = req.body;
   const reference = 'KND-' + Date.now();
   const r = await fetch('https://api-pg.autogopay.site/qris', {
