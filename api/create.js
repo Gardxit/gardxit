@@ -9,6 +9,10 @@ module.exports = async (req, res) => {
     },
     body: JSON.stringify({ amount, reference, produk, variant_id })
   });
-  const data = await r.json();
+  const text = await r.text();
+  let data;
+  try { data = JSON.parse(text); } catch (e) {
+    return res.status(500).json({ success: false, message: 'Autogopay balikin HTML, status: ' + r.status + ' - ' + text.slice(0, 200) });
+  }
   res.json({ ...data, reference, variant_id, amount, produk });
 };
