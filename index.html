@@ -1391,33 +1391,26 @@ setTimeout(function(){
   let b = document.getElementById('btnMasuk');
   if(b) b.onclick = function(){ doLogin(); };
 }, 1000);
-</script>
-async function loadHargaModal(){
-  let role = localStorage.getItem('gardxitRole');
-  if(role !== 'DEVELOPER') return; // cuma lu yang bisa liat modal!
-  let res = await fetch('/api/thanhub?path=products');
-  let data = await res.json();
-  console.log(data); // ini harga modal asli dari Thanhub
-}
-function applyReseller(){
-  let role = (localStorage.getItem('gardxitRole') || '').toUpperCase().trim();
-  if(role !== 'RESELLER') return;
-  document.querySelectorAll('.card').forEach(card => {
-    let teks = (card.innerText || '').toUpperCase();
-    let nama = (card.dataset.product || '').toUpperCase();
-    if(nama.includes('RESELLER') || teks.includes('RESELLER')){
-      card.style.display = 'none';
-      return;
-    }
-    card.querySelectorAll('[data-price]').forEach(btn => {
-      if(!btn.dataset.orig) btn.dataset.orig = btn.dataset.price;
-      let baru = Math.round(parseInt(btn.dataset.orig) * 0.8);
-      btn.dataset.price = baru;
-      // ubah juga teks harga kalo ada
-      if(btn.innerText.includes('Rp')) btn.innerText = btn.innerText.replace(/Rp[\s\d.,]+/, 'Rp' + baru.toLocaleString('id-ID'));
+<script>
+async function applyReseller(){
+  let user = localStorage.getItem('gardxitUser');
+  if(!user) return;
+  try{
+    let r = await fetch('https://gardxit-default-rtdb.firebaseio.com/users/' + user + '.json');
+    let d = await r.json();
+    if(!d || (d.peran||'').toUpperCase() !== 'RESELLER') return;
+    document.querySelectorAll('.card').forEach(card => {
+      let teks = (card.innerText||'').toUpperCase();
+      if(teks.includes('RESELLER')){ card.style.display='none'; return; }
+      card.querySelectorAll('[data-price]').forEach(btn=>{
+        if(!btn.dataset.orig) btn.dataset.orig = btn.dataset.price;
+        btn.dataset.price = Math.round(parseInt(btn.dataset.orig)*0.8);
+      });
     });
-  });
+  }catch(e){}
 }
+setInterval(applyReseller, 1000);
+applyReseller();
 </script>
 </body>
 </html>
