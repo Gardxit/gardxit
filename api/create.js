@@ -17,6 +17,7 @@ module.exports = async (req, res) => {
     }
     if (!j.success) return res.status(400).json({ success:false, message: j.message || 'Autogopay nolak' });
     const d = j.data || {};
-    return res.json({ success:true, reference: merchant_ref, merchant_ref, amount, produk, variant_id, qr_string: d.qr_string, pay_url: d.pay_url, qr_image: 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(d.qr_string || d.pay_url), status: d.status, expires_at: d.expires_at });
+    const qrImg = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(d.qr_string || d.pay_url);
+    return res.json({ success:true, reference: merchant_ref, merchant_ref, amount, produk, variant_id, qr_string: d.qr_string, pay_url: d.pay_url, qr_image: qrImg, qr_url: qrImg, qr: qrImg, status: d.status, expires_at: d.expires_at });
   } catch(e) { return res.status(500).json({ success:false, message:e.message }); }
 };
