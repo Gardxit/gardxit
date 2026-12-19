@@ -1399,10 +1399,24 @@ async function loadHargaModal(){
   let data = await res.json();
   console.log(data); // ini harga modal asli dari Thanhub
 }
-<script>
 function applyReseller(){
   let role = (localStorage.getItem('gardxitRole') || '').toUpperCase().trim();
-  alert("ROLE KEDETEK: " + role);
+  if(role !== 'RESELLER') return;
+  document.querySelectorAll('.card').forEach(card => {
+    let teks = (card.innerText || '').toUpperCase();
+    let nama = (card.dataset.product || '').toUpperCase();
+    if(nama.includes('RESELLER') || teks.includes('RESELLER')){
+      card.style.display = 'none';
+      return;
+    }
+    card.querySelectorAll('[data-price]').forEach(btn => {
+      if(!btn.dataset.orig) btn.dataset.orig = btn.dataset.price;
+      let baru = Math.round(parseInt(btn.dataset.orig) * 0.8);
+      btn.dataset.price = baru;
+      // ubah juga teks harga kalo ada
+      if(btn.innerText.includes('Rp')) btn.innerText = btn.innerText.replace(/Rp[\s\d.,]+/, 'Rp' + baru.toLocaleString('id-ID'));
+    });
+  });
 }
 </script>
 </body>
