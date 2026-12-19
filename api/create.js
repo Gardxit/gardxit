@@ -7,7 +7,7 @@ export default async function handler(req, res) {
       'X-API-Key': process.env.AUTOGOPAY_KEY,
       'Content-Type': 'application/json'
     },
-       body: JSON.stringify({ nominal: amount, reference, produk, variant_id })
+       body: JSON.stringify({ amount, reference, produk, variant_id }
   });
   const data = await r.json();
   res.json({ ...data, reference, variant_id, amount, produk });
