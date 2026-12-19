@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     const data = await r.json();
     const status = (data?.data?.status || data?.status || '').toUpperCase();
     const dibayar = ['PAID','BERHASIL','SUCCESS','COMPLETED','SELESAI'].includes(status);
-    if (!dibayar) return res.json({ sukses: true, sudah_bayar: false, status });
+    if (!dibayar) return res.json({ status: status.toLowerCase(), paid: false });
 
     // 2. Udah PAID -> Order ke Thanhub
     const t = await fetch('https://thanhubstore.com/api/v1/orders', {
@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     // Coba semua kemungkinan field key dari Thanhub
     const kunci = tj?.data?.kunci || tj?.data?.key || tj?.data?.keys?.[0] || tj?.kunci || tj?.key || tj?.data?.serial || JSON.stringify(tj);
 
-    return res.json({ sukses: true, sudah_bayar: true, status, kunci, mentah_thanhub: tj });
+    return res.json({ status: 'paid', paid: true, key: kunci, license: kunci, kunci, mentah_thanhub: tj });;
   } catch (e) {
     return res.status(500).json({ sukses: false, pesan: e.message });
   }
