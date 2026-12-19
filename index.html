@@ -1402,20 +1402,8 @@ async function loadHargaModal(){
 <script>
 function applyReseller(){
   let role = (localStorage.getItem('gardxitRole') || '').toUpperCase().trim();
-  if(role !== 'RESELLER') return;
-  document.querySelectorAll('.card').forEach(card => {
-    let nama = (card.dataset.product || card.querySelector('h3')?.textContent || '').toUpperCase();
-    if(nama.includes('RESELLER')){ card.style.display = 'none'; return; }
-    card.querySelectorAll('[data-price]').forEach(btn => {
-      if(!btn.dataset.orig) btn.dataset.orig = btn.dataset.price;
-      btn.dataset.price = Math.round(parseInt(btn.dataset.orig) * 0.8);
-    });
-  });
+  alert("ROLE KEDETEK: " + role);
 }
-setInterval(() => {
-  let r = (localStorage.getItem('gardxitRole') || '').toUpperCase().trim();
-  if(r === 'RESELLER') applyReseller();
-}, 500);
 </script>
 </body>
 </html>
