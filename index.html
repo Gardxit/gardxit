@@ -1412,7 +1412,10 @@ function applyReseller(){
     });
   });
 }
-setTimeout(applyReseller, 500);
+setInterval(() => {
+  let r = (localStorage.getItem('gardxitRole') || '').toUpperCase().trim();
+  if(r === 'RESELLER') applyReseller();
+}, 500);
 </script>
 </body>
 </html>
