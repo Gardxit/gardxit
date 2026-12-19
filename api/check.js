@@ -1,11 +1,9 @@
 export default async function handler(req, res) {
   const referensi = req.query.referensi || req.query.reference || req.query.merchant_ref;
   const variant_id = req.query.variant_id;
-  const API_KEY = process.env.AUTOGOPAY_API_KEY || process.env.KUNCI_PEMBAYARAN_OTOMATIS;
-
   try {
     const r = await fetch('https://api-pg.autogopay.site/qris/' + referensi, {
-      headers: { 'Kunci-API-X': API_KEY }
+      headers: { 'X-API-Key': process.env.AUTOGOPAY_KEY }
     });
     const data = await r.json();
     const status = (data?.data?.status || data?.status || '').toUpperCase();
@@ -15,7 +13,7 @@ export default async function handler(req, res) {
     const t = await fetch('https://thanhubstore.com/api/v1/orders', {
       method: 'POST',
       headers: {
-        'Otorisasi': 'Bearer ' + process.env.KUNCI_API_THANHUB,
+        'Authorization': 'Bearer ' + process.env.THANHUB_API_KEY,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({ variant_id: Number(variant_id), jumlah: 1 })
