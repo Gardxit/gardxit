@@ -1414,5 +1414,23 @@ async function applyReseller(){
 setInterval(applyReseller, 1000);
 applyReseller();
 </script>
+
+   <script>
+async function sembunyiinModal(){
+  let user = localStorage.getItem('gardxitUser');
+  if(!user) return;
+  let r = await fetch('https://gardxit-default-rtdb.firebaseio.com/users/' + user + '.json');
+  let d = await r.json();
+  let peran = (d.peran||'').toUpperCase();
+  if(peran === 'DEVELOPER') return; // developer boleh liat
+  // selain developer, sembunyiin semua yang tulisan nya ada MODAL
+  document.querySelectorAll('div, span, b, p').forEach(el=>{
+    if((el.innerText||'').toUpperCase().includes('MODAL')){
+      el.style.display = 'none';
+    }
+  });
+}
+setInterval(sembunyiinModal, 1000);
+   </script>
 </body>
 </html>
