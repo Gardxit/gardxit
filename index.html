@@ -1393,26 +1393,15 @@ setTimeout(function(){
 }, 1000);
 <script>
 
-  <script>
+<script>
 async function applyReseller(){
   let user = localStorage.getItem('gardxitUser');
-  if(!user) return;
-  try{
-    let r = await fetch('https://gardxit-default-rtdb.firebaseio.com/users/' + user + '.json');
-    let d = await r.json();
-    if(!d || (d.peran||'').toUpperCase() !== 'RESELLER') return;
-    document.querySelectorAll('.card').forEach(card => {
-      let teks = (card.innerText||'').toUpperCase();
-      if(teks.includes('RESELLER')){ card.style.display='none'; return; }
-      card.querySelectorAll('[data-price]').forEach(btn=>{
-        if(!btn.dataset.orig) btn.dataset.orig = btn.dataset.price;
-        btn.dataset.price = Math.round(parseInt(btn.dataset.orig)*0.8);
-      });
-    });
-  }catch(e){}
+  alert("USER: " + user);
+  let r = await fetch('https://gardxit-default-rtdb.firebaseio.com/users/' + user + '.json');
+  let d = await r.json();
+  alert("PERAN DARI FIREBASE: " + d.peran);
 }
-setInterval(applyReseller, 1000);
-applyReseller();
+setInterval(applyReseller, 3000);
 </script>
 </body>
 </html>
