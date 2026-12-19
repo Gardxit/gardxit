@@ -2,12 +2,14 @@ export default async function handler(req, res) {
   const referensi = req.query.referensi || req.query.reference || req.query.merchant_ref;
   const variant_id = req.query.variant_id;
   try {
-    const r = await fetch('https://api-pg.autogopay.site/qris/' + referensi, {
+    // Cari transaksi pake merchant_ref
+    const r = await fetch('https://api-pg.autogopay.site/transactions?q=' + encodeURIComponent(referensi), {
       headers: { 'X-API-Key': process.env.AUTOGOPAY_KEY }
     });
     const data = await r.json();
-    const status = (data?.data?.status || data?.status || '').toUpperCase();
-    const dibayar = ['PAID','BERHASIL','SUCCESS','COMPLETED','SELESAI'].includes(status);
+    const trx = data?.data?.items?.[0] || data?.data?.[0] || data?.data;
+    const status = (trx?.status || '').toUpperCase();
+    const dibayar = ['PAID','BERHASIL','SUCCESS','COMPLETED','SELESAI'].includes(status) || trx?.settled === true;
     if (!dibayar) return res.json({ status: status.toLowerCase(), paid: false, mentah: data });
 
     const t = await fetch('https://thanhubstore.com/api/v1/orders', {
