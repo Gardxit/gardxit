@@ -1397,33 +1397,44 @@ setTimeout(function(){
 async function applyReseller(){
   try{
     let u = localStorage.getItem('gardxitUser');
-    document.title = 'CEK USER='+u;
     if(!u) return;
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
     let role = (d.role || d.peran || '').toUpperCase();
-    document.title = 'ROLE='+role;
     if(role !== 'RESELLER') return;
-    document.title = 'RESELLER OK - DISKON JALAN';
+    document.title = 'RESELLER OK';
     // SEMBUNYIIN
-    document.querySelectorAll('*').forEach(el=>{
-      if((el.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT' && el.tagName!=='BUTTON'){
-        let p = el;
-        for(let i=0;i<6 && p;i++){ p=p.parentElement; if(p && (p.innerText||'').includes('BELI SEKARANG')){ if((p.innerText.match(/BELI SEKARANG/g)||[]).length===1){ p.style.display='none'; break; } } }
-      }
-    });
-    // DISKON - tanpa TreeWalker, langsung ke semua elemen
-    document.querySelectorAll('*').forEach(el=>{
-      if(el.children.length<=1 && (el.innerText||'').includes('Rp') && !el.dataset.dk){
-        let m = (el.innerText||'').match(/Rp\s*([\d.,]+)/);
-        if(m){
-          let a = parseInt(m[1].replace(/[^0-9]/g,''));
-          if(a>1000){ el.dataset.dk='1'; el.innerText = (el.innerText||'').replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(a*0.8).toLocaleString('id-ID')); }
-        }
-      }
-    });
-  }catch(e){ document.title='ERROR '+e.message; }
+    try{
+      document.querySelectorAll('*').forEach(el=>{
+        try{
+          if(el.tagName==='BUTTON') return;
+          if((el.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT'){
+            let p = el;
+            for(let i=0;i<6 && p;i++){ p=p.parentElement; if(p && (p.innerText||'').includes('BELI SEKARANG')){ if((p.innerText.match(/BELI SEKARANG/g)||[]).length===1){ p.style.display='none'; break; } } }
+          }
+        }catch(e){}
+      });
+    }catch(e){}
+    // DISKON - per node try
+    try{
+      let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(n=>{
+        try{
+          if(!n.parentElement || !n.nodeValue) return;
+          if(!n.nodeValue.includes('Rp')) return;
+          if(n.parentElement.dataset && n.parentElement.dataset.dk) return;
+          let a = parseInt(n.nodeValue.replace(/[^0-9]/g,''));
+          if(a>1000){
+            if(n.parentElement.dataset) n.parentElement.dataset.dk='1';
+            n.nodeValue = n.nodeValue.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(a*0.8).toLocaleString('id-ID'));
+          }
+        }catch(e){}
+      });
+      document.title = 'DISKON SELESAI';
+    }catch(e){ document.title='DISKON ERROR '+e.message; }
+  }catch(e){}
 }
-setInterval(applyReseller,1000);
+setInterval(applyReseller,300);
 applyReseller();
 </script>
    
