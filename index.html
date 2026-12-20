@@ -1395,42 +1395,27 @@ setTimeout(function(){
 
 <script>
 async function applyReseller(){
-  try{
-    let user = localStorage.getItem('gardxitUser');
-    if(!user) return;
-    let r = await fetch('https://gardxit-default-rtdb.firebaseio.com/users/' + user + '.json');
-    let d = await r.json();
-    if(!d || (d.peran||'').toUpperCase() !== 'RESELLER') return;
-
-    // 1. SEMBUNYIIN PRODUK RESELLER - cari di semua elemen
-    document.querySelectorAll('div').forEach(card=>{
-      try{
-        let t = (card.innerText||'').toUpperCase();
-        if(t.includes('RESELLER GARDXIT') && t.includes('BELI SEKARANG') && !card.dataset.cek){
-          card.dataset.cek='1';
-          // cek ini kartu paling kecil yang ada BELI SEKARANG + RESELLER
-          card.style.display='none';
-        }
-      }catch(e){}
-    });
-
-    // 2. DISKON - cari elemen yang teks nya pendek dan ada Rp
-    document.querySelectorAll('div, span, b, p, h3, h4').forEach(el=>{
-      try{
-        let txt = el.innerText||'';
-        if(txt.includes('Rp') && txt.length<30 && !el.dataset.diskon){
-          let angka = parseInt(txt.replace(/[^0-9]/g,''));
-          if(angka>1000){
-            el.dataset.diskon='1';
-            el.innerText = txt.replace(/Rp\s*[\d.,]+/, 'Rp ' + Math.round(angka*0.8).toLocaleString('id-ID'));
-          }
-        }
-      }catch(e){}
-    });
-  }catch(e){}
+  let u = localStorage.getItem('gardxitUser');
+  if(!u) return;
+  let d = await (await fetch('https://gardxit-default-rtdb.firebaseio.com/users/'+u+'.json')).json();
+  if(!d || (d.peran||'').toUpperCase()!=='RESELLER') return;
+  // BANNER TES - kalo ini muncul, script jalan!
+  let b = document.createElement('div');
+  b.innerText = 'MODE RESELLER AKTIF - DISKON 20%';
+  b.style.cssText = 'background:red;color:white;text-align:center;padding:10px;font-weight:bold;position:fixed;top:0;left:0;right:0;z-index:9999';
+  document.body.appendChild(b);
+  document.querySelectorAll('div').forEach(c=>{
+    if((c.innerText||'').includes('RESELLER GARDXIT') && (c.innerText||'').includes('BELI SEKARANG')) c.style.display='none';
+  });
+  document.querySelectorAll('div,span,b').forEach(e=>{
+    let t = e.innerText||'';
+    if(t.includes('Rp') && t.length<30 && !e.dataset.dk){
+      let a = parseInt(t.replace(/[^0-9]/g,''));
+      if(a>1000){ e.dataset.dk='1'; e.innerText = 'Rp '+Math.round(a*0.8).toLocaleString('id-ID'); }
+    }
+  });
 }
-setInterval(applyReseller, 1000);
-applyReseller();
+setInterval(applyReseller,1000);
 </script>
 </body>
 </html>
