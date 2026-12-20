@@ -1353,7 +1353,7 @@ async function doLogin(){
   let u = document.getElementById('loginUser').value.trim().toLowerCase();
   let p = document.getElementById('loginPass').value.trim();
   if(!nama || !u || !p){ alert('Isi nama, username & sandi dulu!'); return; }
-  let snap = await db.ref(u).get();
+  let snap = await db.ref('users/' + u).get();
   if(snap.exists()){
     let data = snap.val();
     if(data.pass !== p){ alert('Sandi salah!'); return; }
