@@ -1439,6 +1439,7 @@ if(r!=='RESELLER' && r!=='VIP') return;
     nodes.forEach(function(n,i){
       try{
         if(!n.parentElement) return;
+if(n.parentElement.closest('#payModal')) return;;
         if(n.parentElement.tagName==='SCRIPT' || n.parentElement.tagName==='STYLE') return;
         let v = n.nodeValue||'';
         if(v.indexOf('Rp')>-1 && /[\d]/.test(v)){
