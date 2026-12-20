@@ -518,8 +518,8 @@ document.querySelectorAll('.btn-buy').forEach(btn=>{
     produkAktif = card.dataset.product;
     varianAktif = active.dataset.label;
     hargaAktif = Number(active.dataset.price);
-        let rDiskon = (localStorage.getItem('gardxitRole') || 'USER').toUpperCase();
-    alert('ROLE:' + rDiskon + ' | ISI:' + localStorage.getItem('gardxitRole'));
+        let rDiskon = (window.__ROLE || 'USER').toUpperCase();
+  
 if(rDiskon === 'VIP') hargaAktif = Math.round(hargaAktif * 0.90 - 100);
 else if(rDiskon === 'RESELLER') hargaAktif = Math.round(hargaAktif * 0.90);
     variantIdAktif = active.dataset.variantId || '';
@@ -1413,7 +1413,9 @@ async function applyReseller(){
     let u = localStorage.getItem('gardxitUser');
     if(!u) return;
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
-    let r = (d.role||d.peran||'').toUpperCase();
+    let r = 
+  (d.role||d.peran||'').toUpperCase();
+    window.__ROLE = r;
 if(r!=='RESELLER' && r!=='VIP') return;
 
     // 1. SEMBUNYIIN - yang udah berhasil
