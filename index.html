@@ -1409,8 +1409,26 @@ async function applyReseller(){
     let u = localStorage.getItem('gardxitUser');
     if(!u) return;
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
-    if(r!=='RESELLER' && r!=='VIP' && r!=='DEVELOPER') return;
+    let r = ...
+if(r!=='RESELLER' && ...) return;
 
+// KHUSUS DEVELOPER: Tampilin modal Thanhub
+if(r === 'DEVELOPER'){
+  document.querySelectorAll('div').forEach(function(card){
+    let txt = (card.innerText||'').toUpperCase();
+    if(txt.indexOf('THANHUB') > -1 && txt.indexOf('MODAL') > -1){
+      card.style.setProperty('display','', 'important');
+    }
+  });
+  return;
+}
+// SEMBUNYIIN modal Thanhub buat yang bukan DEVELOPER
+document.querySelectorAll('div').forEach(function(card){
+  let txt = (card.innerText||'').toUpperCase();
+  if(txt.indexOf('THANHUB') > -1 && txt.indexOf('MODAL') > -1){
+    card.style.setProperty('display','none','important');
+  }
+});
     // 1. SEMBUNYIIN - yang udah berhasil
     document.querySelectorAll('img').forEach(function(img){
       if((img.src||'').indexOf('2v0uf1')>-1){
@@ -1426,17 +1444,6 @@ async function applyReseller(){
       }
     });
     document.querySelectorAll('button').forEach(function(b){ if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT') b.style.setProperty('display','none','important'); });
-    // KHUSUS DEVELOPER: Tampilin harga modal di Thanhub aja
-document.querySelectorAll('div').forEach(function(card){
-  let txt = (card.innerText||'').toUpperCase();
-  if(txt.indexOf('THANHUB') > -1 && txt.indexOf('MODAL') > -1){
-    if(r === 'DEVELOPER'){
-      card.style.setProperty('display','', 'important');
-    } else {
-      card.style.setProperty('display','none','important');
-    }
-  }
-});
 
     // 2. DISKON 10%buar reseller 
     let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
