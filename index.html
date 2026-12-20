@@ -1394,74 +1394,40 @@ setTimeout(function(){
 </script>
 
 <script>
-window.addEventListener('load', function(){
-  setTimeout(function(){
-    try{ applyReseller(); }catch(e){}
-    setInterval(function(){ try{ applyReseller(); }catch(e){} }, 500);
-  }, 500);
-});
 async function applyReseller(){
   try{
     let u = localStorage.getItem('gardxitUser');
     if(!u) return;
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
-    if(((d.role||d.peran||'').toUpperCase())!=='RESELLER') return;
+    let role = (d.role||d.peran||'').toUpperCase();
+    if(role!=='RESELLER') return;
 
-    // 1. SEMBUNYIIN FOTO RESELLER - TEMBAK LINK NYA LANGSUNG!
-    document.querySelectorAll('img').forEach(function(img){
-      try{
-        if((img.src||'').indexOf('2v0uf1')>-1){
-          img.style.setProperty('display','none','important');
-          // sembunyiin kartu nya juga, naik 4 level aja, yang kecil
-          let p = img;
-          for(let i=0;i<4 && p;i++){
-            p = p.parentElement;
-            if(!p) break;
-            let txt = p.innerText||'';
-            if(txt.indexOf('Rp')>-1 && txt.length<800){
-              p.style.setProperty('display','none','important');
-              break;
-            }
-          }
-        }
-      }catch(e){}
-    });
-
-    // 2. SEMBUNYIIN KARTU TEKS RESELLER (cadangan)
-    document.querySelectorAll('div').forEach(function(card){
-      try{
-        let txt = card.innerText||'';
-        if(txt.toUpperCase().indexOf('RESELLER GARDXIT')>-1 && txt.indexOf('Rp')>-1 && txt.length>50 && txt.length<800){
-          let adaAnakSama = false;
-          card.querySelectorAll('div').forEach(function(c2){
-            let t2 = c2.innerText||'';
-            if(c2!==card && t2.toUpperCase().indexOf('RESELLER GARDXIT')>-1 && t2.indexOf('Rp')>-1 && t2.length>50 && t2.length<800) adaAnakSama=true;
-          });
-          if(!adaAnakSama) card.style.setProperty('display','none','important');
-        }
-      }catch(e){}
-    });
-
-    // 3. TOMBOL FILTER
-    document.querySelectorAll('button').forEach(function(b){
-      try{ if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT') b.style.setProperty('display','none','important'); }catch(e){}
-    });
-
-    // 4. DISKON
+    // DEBUG - cari semua teks yang ada Rp
+    let found = [];
     let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
-    nodes.forEach(function(n){
-      try{
-        if(!n.parentElement || n.parentElement.dataset.dk) return;
-        let v = n.nodeValue||'';
-        if(v.indexOf('Rp')>-1){
-          let a = parseInt(v.replace(/[^0-9]/g,''));
-          if(a>1000){ n.parentElement.dataset.dk='1'; n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(a*0.8).toLocaleString('id-ID')); }
-        }
-      }catch(e){}
+    let n; while(n=walker.nextNode()){
+      if((n.nodeValue||'').includes('Rp')) found.push(n.nodeValue.trim().slice(0,30));
+    }
+    let banner = document.getElementById('debug-harga');
+    if(!banner){
+      banner = document.createElement('div');
+      banner.id='debug-harga';
+      banner.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:red;color:white;padding:10px;font-size:12px;';
+      document.body.appendChild(banner);
+    }
+    banner.textContent = 'ROLE='+role+' | HARGA KETEMU ('+found.length+'): '+found.slice(0,5).join(' | ');
+
+    // SEMBUNYIIN FOTO - yang udah berhasil, jangan diubah
+    document.querySelectorAll('img').forEach(function(img){
+      if((img.src||'').indexOf('2v0uf1')>-1){
+        img.style.setProperty('display','none','important');
+        let p=img; for(let i=0;i<4 && p;i++){ p=p.parentElement; if(p && (p.innerText||'').indexOf('Rp')>-1 && (p.innerText||'').length<800){ p.style.setProperty('display','none','important'); break; } }
+      }
     });
   }catch(e){}
 }
+setInterval(applyReseller,500);
+applyReseller();
 </script>
    
 </body>
