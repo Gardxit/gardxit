@@ -1395,30 +1395,26 @@ setTimeout(function(){
 
 <script>
 async function applyReseller(){
+  let u = localStorage.getItem('gardxitUser');
+  let b = document.getElementById('debugReseller');
+  if(!b){ b=document.createElement('div'); b.id='debugReseller'; b.style.cssText='background:orange;color:black;text-align:center;padding:10px;font-weight:bold;position:fixed;top:0;left:0;right:0;z-index:99999'; document.body.appendChild(b); }
+  if(!u){ b.innerText='DEBUG: USER NULL'; return; }
   try{
-    let u = localStorage.getItem('gardxitUser');
-    if(!u || !window.firebase) return;
-    let snap = await firebase.database().ref('users/'+u).once('value');
-    let d = snap.val();
+    let res = await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json');
+    let d = await res.json();
+    b.innerText='DEBUG: USER='+u+' PERAN='+(d&&d.peran)+' STATUS='+res.status;
     if(!d || (d.peran||'').toUpperCase()!=='RESELLER') return;
-    if(!document.getElementById('resellerBanner')){
-      let b = document.createElement('div');
-      b.id = 'resellerBanner';
-      b.innerText = 'MODE RESELLER AKTIF - DISKON 20%';
-      b.style.cssText = 'background:red;color:white;text-align:center;padding:10px;font-weight:bold;position:fixed;top:0;left:0;right:0;z-index:9999';
-      document.body.appendChild(b);
-    }
     document.querySelectorAll('div').forEach(c=>{
       if((c.innerText||'').includes('RESELLER GARDXIT') && (c.innerText||'').includes('BELI SEKARANG')) c.style.display='none';
     });
     document.querySelectorAll('div,span,b').forEach(e=>{
-      let t = e.innerText||'';
+      let t=e.innerText||'';
       if(t.includes('Rp') && t.length<30 && !e.dataset.dk){
-        let a = parseInt(t.replace(/[^0-9]/g,''));
-        if(a>1000){ e.dataset.dk='1'; e.innerText = 'Rp '+Math.round(a*0.8).toLocaleString('id-ID'); }
+        let a=parseInt(t.replace(/[^0-9]/g,''));
+        if(a>1000){ e.dataset.dk='1'; e.innerText='Rp '+Math.round(a*0.8).toLocaleString('id-ID'); }
       }
     });
-  }catch(e){}
+  }catch(err){ b.innerText='DEBUG ERROR: '+err.message; }
 }
 setInterval(applyReseller,1000);
 applyReseller();
