@@ -1250,12 +1250,14 @@ setTimeout(function(){
     box.style.display = 'block';
     let nama = (users[u] && users[u].nama) ? users[u].nama : u;
     document.getElementById('profilNama').textContent = nama;
-    let reseller = ["budi"];
-    let role = reseller.includes(u.toLowerCase()) ? 'RESELLER' : 'MEMBER';
+    let reseller = ["budi", "nama"];
+    let vip = ["test", "siti"];
+    let role = vip.includes(u.toLowerCase()) ? 'VIP' : reseller.includes(u.toLowerCase()) ? 'RESELLER' : 'MEMBER';
     let tag = document.getElementById('profilTag');
     tag.textContent = role;
-    if(role === 'DEVELOPER') tag.style.background = '#ff0044';
+if(role === 'DEVELOPER') tag.style.background = '#ff0044';
 else if(role === 'RESELLER') tag.style.background = '#ffcc00';
+else if(role === 'VIP') tag.style.background = '#ff00ff';
 else tag.style.background = '#00ff88';
   }
 }, 500);
@@ -1405,7 +1407,8 @@ async function applyReseller(){
     let u = localStorage.getItem('gardxitUser');
     if(!u) return;
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
-    if(((d.role||d.peran||'').toUpperCase())!=='RESELLER') return;
+    let r = (d.role||d.peran||'').toUpperCase();
+if(r!=='RESELLER' && r!=='VIP') return;
 
     // 1. SEMBUNYIIN - yang udah berhasil
     document.querySelectorAll('img').forEach(function(img){
@@ -1436,10 +1439,10 @@ async function applyReseller(){
           if(cur<=1000) return;
           let el = n.parentElement;
           let orig = el.dataset.orig ? parseInt(el.dataset.orig) : 0;
-          let disc = Math.round(orig*0.90);
+          let disc = Math.round(orig*0.90 - (r==='VIP'?100:0));
           if(cur!==orig && cur!==disc){
             el.dataset.orig = cur;
-            n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(cur*0.90).toLocaleString('id-ID'));
+            n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(cur*0.90 - (r==='VIP'?100:0)).toLocaleString('id-ID'));
           }
           return;
         }
@@ -1453,10 +1456,10 @@ async function applyReseller(){
               if(cur>1000){
                 let el = nxt.parentElement;
                 let orig = el.dataset.orig ? parseInt(el.dataset.orig) : 0;
-                let disc = Math.round(orig*0.90);
+                let disc = Math.round(orig*0.90 - (r==='VIP'?100:0));
                 if(cur!==orig && cur!==disc){
                   el.dataset.orig = cur;
-                  nxt.nodeValue = nxt.nodeValue.replace(tv, Math.round(cur*0.90).toLocaleString('id-ID'));
+                  nxt.nodeValue = nxt.nodeValue.replace(tv, Math.round(cur*0.90 - (r==='VIP'?100:0)).toLocaleString('id-ID'));
                 }
               }
               break;
