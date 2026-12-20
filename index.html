@@ -1401,15 +1401,22 @@ async function applyReseller(){
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
     let role = (d.role || d.peran || '').toUpperCase();
     if(role !== 'RESELLER') return;
-    // SEMBUNYIIN PRODUK RESELLER
-    document.querySelectorAll('*').forEach(el=>{
+
+    // 1. SEMBUNYIIN PRODUK RESELLER GARDXIT
+    document.querySelectorAll('h3,h4,div,span').forEach(el=>{
+      if(el.tagName==='BUTTON') return;
       if((el.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT'){
         let p = el;
-        for(let i=0;i<5 && p;i++) p = p.parentElement;
-        if(p) p.style.display='none';
+        for(let i=0;i<5 && p;i++){
+          p = p.parentElement;
+          if(p && (p.innerText||'').includes('BELI SEKARANG') && (p.innerText||'').includes('Rp')){
+            if((p.innerText.match(/BELI SEKARANG/g)||[]).length===1){ p.style.display='none'; break; }
+          }
+        }
       }
     });
-    // DISKON 20%
+
+    // 2. DISKON 20% SEMUA HARGA
     let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(n=>{
