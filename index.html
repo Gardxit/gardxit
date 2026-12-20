@@ -1423,6 +1423,8 @@ async function applyReseller(){
     });
     document.querySelectorAll('button').forEach(function(b){ if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT') b.style.setProperty('display','none','important'); });
 
+// Diskon 30% CUMA buat RESELLER, Member Normal aja!
+if(role!=='RESELLER') return;
     // 2. DISKON 30% SEMUA PRODUK - 0.70 = 100% - 30%
     let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let nodes=[]; let nn; while(nn=walker.nextNode()) nodes.push(nn);
