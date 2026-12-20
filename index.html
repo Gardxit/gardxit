@@ -1407,13 +1407,31 @@ async function applyReseller(){
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
     if(((d.role||d.peran||'').toUpperCase())!=='RESELLER') return;
 
-    // 1. SEMBUNYIIN KARTU + FOTO - cari wadah kecil yang isinya ada RESELLER + Rp
+    // 1. SEMBUNYIIN FOTO RESELLER - TEMBAK LINK NYA LANGSUNG!
+    document.querySelectorAll('img').forEach(function(img){
+      try{
+        if((img.src||'').indexOf('2v0uf1')>-1){
+          img.style.setProperty('display','none','important');
+          // sembunyiin kartu nya juga, naik 4 level aja, yang kecil
+          let p = img;
+          for(let i=0;i<4 && p;i++){
+            p = p.parentElement;
+            if(!p) break;
+            let txt = p.innerText||'';
+            if(txt.indexOf('Rp')>-1 && txt.length<800){
+              p.style.setProperty('display','none','important');
+              break;
+            }
+          }
+        }
+      }catch(e){}
+    });
+
+    // 2. SEMBUNYIIN KARTU TEKS RESELLER (cadangan)
     document.querySelectorAll('div').forEach(function(card){
       try{
         let txt = card.innerText||'';
-        // cuma kartu kecil: ada RESELLER, ada Rp, panjang 50-800, cuma 1x RESELLER
         if(txt.toUpperCase().indexOf('RESELLER GARDXIT')>-1 && txt.indexOf('Rp')>-1 && txt.length>50 && txt.length<800){
-          // cek ini kartu paling kecil atau bukan? kalo di dalam nya masih ada div yang sama, skip yang gede
           let adaAnakSama = false;
           card.querySelectorAll('div').forEach(function(c2){
             let t2 = c2.innerText||'';
@@ -1424,12 +1442,12 @@ async function applyReseller(){
       }catch(e){}
     });
 
-    // 2. SEMBUNYIIN TOMBOL FILTER
+    // 3. TOMBOL FILTER
     document.querySelectorAll('button').forEach(function(b){
       try{ if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT') b.style.setProperty('display','none','important'); }catch(e){}
     });
 
-    // 3. DISKON
+    // 4. DISKON
     let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(function(n){
