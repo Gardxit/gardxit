@@ -1394,7 +1394,8 @@ setTimeout(function(){
 </script>
 
 <script>
-document.body.insertAdjacentHTML('afterbegin','<div style="background:lime;text-align:center;padding:10px;font-weight:bold;position:fixed;top:0;left:0;right:0;z-index:99999">JS KELOAD</div>');
+let u = localStorage.getItem('gardxitUser');
+document.body.insertAdjacentHTML('afterbegin','<div style="background:yellow;color:black;text-align:center;padding:10px;font-weight:bold;position:fixed;top:0;left:0;right:0;z-index:99999">USER='+u+' | KEYS='+Object.keys(localStorage).join(',')+'</div>');
 </script>
 
 <script>
