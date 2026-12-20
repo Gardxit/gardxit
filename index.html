@@ -1423,7 +1423,7 @@ async function applyReseller(){
     });
     document.querySelectorAll('button').forEach(function(b){ if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT') b.style.setProperty('display','none','important'); });
 
-    // 2. DISKON 30% SEMUA PRODUK - 0.70 = 100% - 30%
+    // 2. DISKON 10%buar reseller 
     let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let nodes=[]; let nn; while(nn=walker.nextNode()) nodes.push(nn);
     nodes.forEach(function(n,i){
@@ -1436,10 +1436,10 @@ async function applyReseller(){
           if(cur<=1000) return;
           let el = n.parentElement;
           let orig = el.dataset.orig ? parseInt(el.dataset.orig) : 0;
-          let disc = Math.round(orig*0.70);
+          let disc = Math.round(orig*0.90);
           if(cur!==orig && cur!==disc){
             el.dataset.orig = cur;
-            n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(cur*0.70).toLocaleString('id-ID'));
+            n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(cur*0.90).toLocaleString('id-ID'));
           }
           return;
         }
@@ -1453,10 +1453,10 @@ async function applyReseller(){
               if(cur>1000){
                 let el = nxt.parentElement;
                 let orig = el.dataset.orig ? parseInt(el.dataset.orig) : 0;
-                let disc = Math.round(orig*0.70);
+                let disc = Math.round(orig*0.90);
                 if(cur!==orig && cur!==disc){
                   el.dataset.orig = cur;
-                  nxt.nodeValue = nxt.nodeValue.replace(tv, Math.round(cur*0.70).toLocaleString('id-ID'));
+                  nxt.nodeValue = nxt.nodeValue.replace(tv, Math.round(cur*0.90).toLocaleString('id-ID'));
                 }
               }
               break;
