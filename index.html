@@ -518,7 +518,7 @@ document.querySelectorAll('.btn-buy').forEach(btn=>{
     produkAktif = card.dataset.product;
     varianAktif = active.dataset.label;
     hargaAktif = Number(active.dataset.price);
-        let rDiskon = 'VIP';
+        let rDiskon = (JSON.parse(localStorage.getItem('user')||'{}').role || localStorage.getItem('role') || 'USER').toUpperCase();
 let diskonPersen = 0.15;
     if(rDiskon === 'VIP') diskonPersen = 0.15;
     if(rDiskon === 'RESELLER') diskonPersen = 0.10;
@@ -531,7 +531,6 @@ document.getElementById('payPrice').textContent = 'Rp ' + hargaAktif.toLocaleStr
     document.getElementById('qrisTimer').textContent = '⏳ MEMBUAT QRIS...';
     document.getElementById('qrisImg').src = '';
     try{
-      alert('HARGA YANG DIKIRIM: ' + hargaAktif);
       let res = await fetch('/api/create', {method:'POST', headers:{'Content-Type':'application/json'}, body:   JSON.stringify({amount:hargaAktif, produk:produkAktif, variant_id:variantIdAktif})});
       let data = await res.json();
       if(!data.qr_url && !data.qr) throw new Error(data.message || 'Gagal buat QR');
