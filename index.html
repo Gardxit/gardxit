@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8"
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>GARDXIT STORE - GARDLIST</title>
   <style>
@@ -519,10 +519,8 @@ document.querySelectorAll('.btn-buy').forEach(btn=>{
     varianAktif = active.dataset.label;
     hargaAktif = Number(active.dataset.price);
         let rDiskon = (JSON.parse(localStorage.getItem('user')||'{}').role || localStorage.getItem('role') || 'USER').toUpperCase();
-let diskonPersen = 0.15;
-    if(rDiskon === 'VIP') diskonPersen = 0.15;
-    if(rDiskon === 'RESELLER') diskonPersen = 0.10;
-    hargaAktif = Math.round(hargaAktif * (1 - diskonPersen));
+if(rDiskon === 'VIP') hargaAktif = Math.round(hargaAktif * 0.90 - 100);
+else if(rDiskon === 'RESELLER') hargaAktif = Math.round(hargaAktif * 0.90);
     variantIdAktif = active.dataset.variantId || '';
     document.getElementById('payModal').classList.add('show');
     document.getElementById('payProduct').textContent = produkAktif;
