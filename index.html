@@ -1394,29 +1394,34 @@ setTimeout(function(){
 </script>
 
 <script>
+document.body.insertAdjacentHTML('afterbegin','<div style="background:lime;text-align:center;padding:10px;font-weight:bold;position:fixed;top:0;left:0;right:0;z-index:99999">JS KELOAD</div>');
+</script>
+
+<script>
 async function applyReseller(){
-  let u = localStorage.getItem('gardxitUser');
-  if(!u) return;
-  let d = await (await fetch('https://gardxit-default-rtdb.firebaseio.com/users/'+u+'.json')).json();
-  if(!d || (d.peran||'').toUpperCase()!=='RESELLER') return;
-  // BANNER TES - kalo ini muncul, script jalan!
-  let b = document.createElement('div');
-  b.innerText = 'MODE RESELLER AKTIF - DISKON 20%';
-  b.style.cssText = 'background:red;color:white;text-align:center;padding:10px;font-weight:bold;position:fixed;top:0;left:0;right:0;z-index:9999';
-  document.body.appendChild(b);
-  document.querySelectorAll('div').forEach(c=>{
-    if((c.innerText||'').includes('RESELLER GARDXIT') && (c.innerText||'').includes('BELI SEKARANG')) c.style.display='none';
-  });
-  document.querySelectorAll('div,span,b').forEach(e=>{
-    let t = e.innerText||'';
-    if(t.includes('Rp') && t.length<30 && !e.dataset.dk){
-      let a = parseInt(t.replace(/[^0-9]/g,''));
-      if(a>1000){ e.dataset.dk='1'; e.innerText = 'Rp '+Math.round(a*0.8).toLocaleString('id-ID'); }
-    }
-  });
+  try{
+    let u = localStorage.getItem('gardxitUser');
+    if(!u) return;
+    let d = await (await fetch('https://gardxit-default-rtdb.firebaseio.com/users/'+u+'.json')).json();
+    if(!d || (d.peran||'').toUpperCase()!=='RESELLER') return;
+    let b = document.createElement('div');
+    b.innerText = 'MODE RESELLER AKTIF - DISKON 20%';
+    b.style.cssText = 'background:red;color:white;text-align:center;padding:10px;font-weight:bold;position:fixed;top:40px;left:0;right:0;z-index:9999';
+    document.body.appendChild(b);
+    document.querySelectorAll('div').forEach(c=>{
+      if((c.innerText||'').includes('RESELLER GARDXIT') && (c.innerText||'').includes('BELI SEKARANG')) c.style.display='none';
+    });
+    document.querySelectorAll('div,span,b').forEach(e=>{
+      let t = e.innerText||'';
+      if(t.includes('Rp') && t.length<30 && !e.dataset.dk){
+        let a = parseInt(t.replace(/[^0-9]/g,''));
+        if(a>1000){ e.dataset.dk='1'; e.innerText = 'Rp '+Math.round(a*0.8).toLocaleString('id-ID'); }
+      }
+    });
+  }catch(e){}
 }
 setInterval(applyReseller,1000);
+applyReseller();
 </script>
-   <div style="background:yellow;color:black;text-align:center;padding:10px;font-weight:bold;position:fixed;top:0;left:0;right:0;z-index:99999">TES SCRIPT KELOAD</div>
 </body>
 </html>
