@@ -1227,7 +1227,7 @@ async function updateLoginLabel(){
   if(el) el.textContent = u ? '👤 '+u+' (Logout)' : '🔐 Login';
   if(u){
     try{
-      let snap = await db.ref('users/' + u).get();
+      let snap = await db.ref(u).get();
       let data = snap.val() || {};
       localStorage.setItem('gardxitRole', data.role || 'MEMBER');
     }catch(e){}
@@ -1281,7 +1281,7 @@ async function syncProfilFirebase(){
   let u = localStorage.getItem('gardxitUser');
   if(!u) return;
   try{
-    let snap = await db.ref('users/' + u).get();
+    let snap = await db.ref(u).get();
     if(!snap.exists()) return;
     let data = snap.val();
     let namaEl = document.getElementById('profilNama');
@@ -1352,7 +1352,7 @@ async function doLogin(){
   let u = document.getElementById('loginUser').value.trim().toLowerCase();
   let p = document.getElementById('loginPass').value.trim();
   if(!nama || !u || !p){ alert('Isi nama, username & sandi dulu!'); return; }
-  let snap = await db.ref('users/' + u).get();
+  let snap = await db.ref(u).get();
   if(snap.exists()){
     let data = snap.val();
     if(data.pass !== p){ alert('Sandi salah!'); return; }
@@ -1370,7 +1370,7 @@ async function doLogin(){
 async function syncProfilFirebase(){
   let u = localStorage.getItem('gardxitUser');
   if(!u) return;
-  let snap = await db.ref('users/' + u).get();
+  let snap = await db.ref(u).get();
   if(!snap.exists()) return;
   let data = snap.val();
   let namaEl = document.getElementById('profilNama');
