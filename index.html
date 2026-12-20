@@ -1400,33 +1400,57 @@ async function applyReseller(){
     if(!u) return;
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
     if(((d.role||d.peran||'').toUpperCase())!=='RESELLER') return;
-    document.title='RESELLER OK';
 
-    // 1. SEMBUNYIIN - kartu apapun yang ada RESELLER GARDXIT
-    document.querySelectorAll('div').forEach(card=>{
+    // 1A. SEMBUNYIIN TOMBOL FILTER RESELLER GARDXIT
+    document.querySelectorAll('button, a, div, span').forEach(el=>{
       try{
-        if((card.innerText||'').toUpperCase().includes('RESELLER GARDXIT') && (card.innerText||'').includes('Rp') && (card.innerText||'').length < 400){
-          card.style.display='none';
+        if((el.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT' && el.children.length===0){
+          el.style.setProperty('display','none','important');
+          if(el.parentElement) el.parentElement.style.setProperty('display','none','important');
         }
       }catch(e){}
     });
 
-    // 2. DISKON - cari elemen yang isi nya persis harga
+    // 1B. SEMBUNYIIN KARTU PRODUK RESELLER GARDXIT
     document.querySelectorAll('*').forEach(el=>{
       try{
-        if(el.dataset && el.dataset.dk) return;
-        let t = (el.textContent||'').trim();
-        let m = t.match(/^Rp\s*([\d.,]+)$/);
-        if(m){
-          let a = parseInt(m[1].replace(/[^0-9]/g,''));
-          if(a>1000){
-            if(el.dataset) el.dataset.dk='1';
-            el.textContent = 'Rp '+Math.round(a*0.8).toLocaleString('id-ID');
+        if(el.children.length>0) return;
+        if((el.textContent||'').trim().toUpperCase()!=='RESELLER GARDXIT') return;
+        let p = el;
+        for(let i=0;i<8 && p;i++){
+          p = p.parentElement;
+          if(!p) break;
+          let txt = p.innerText||'';
+          if(txt.includes('Rp') && (txt.includes('JOIN') || txt.includes('BELI'))){
+            p.style.setProperty('display','none','important');
+            break;
           }
         }
       }catch(e){}
     });
-    document.title='DISKON SELESAI';
+
+    // 2. DISKON
+    let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n,i)=>{
+      try{
+        if(!n.parentElement || n.parentElement.dataset.dk) return;
+        let v = n.nodeValue||'';
+        if(v.includes('Rp')){
+          let a = parseInt(v.replace(/[^0-9]/g,''));
+          if(a>1000){ n.parentElement.dataset.dk='1'; n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(a*0.8).toLocaleString('id-ID')); return; }
+        }
+        let t = v.trim();
+        if(/^\d{1,3}([.,]\d{3})+$/.test(t)){
+          let prev = nodes[i-1] ? (nodes[i-1].nodeValue||'').trim() : '';
+          let parentTxt = (n.parentElement.parentElement?.textContent||'');
+          if(prev==='Rp' || parentTxt.includes('Rp')){
+            let a = parseInt(t.replace(/[^0-9]/g,''));
+            if(a>1000){ n.parentElement.dataset.dk='1'; n.nodeValue = v.replace(t, Math.round(a*0.8).toLocaleString('id-ID')); }
+          }
+        }
+      }catch(e){}
+    });
   }catch(e){}
 }
 setInterval(applyReseller,200);
