@@ -1327,6 +1327,7 @@ let role = snap.exists() && snap.val().role ? snap.val().role.toUpperCase().trim
   tag.textContent = role;
   if(role === 'DEVELOPER') tag.style.background = '#ff0044';
 else if(role === 'RESELLER') tag.style.background = '#ffcc00';
+else if(role === 'VIP') { tag.style.background = '#FFD700'; tag.style.color = '#000'; tag.style.boxShadow = '0 0 12px #FFD700'; }
 else tag.style.background = '#00ff88';
 }
 setInterval(syncProfil, 1000);
