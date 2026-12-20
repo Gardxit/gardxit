@@ -1395,44 +1395,39 @@ setTimeout(function(){
 
 <script>
 async function applyReseller(){
-  let user = localStorage.getItem('gardxitUser');
-  if(!user) return;
-  let r = await fetch('https://gardxit-default-rtdb.firebaseio.com/users/' + user + '.json');
-  let d = await r.json();
-  if(!d || (d.peran||'').toUpperCase() !== 'RESELLER') return;
+  try{
+    let user = localStorage.getItem('gardxitUser');
+    if(!user) return;
+    let r = await fetch('https://gardxit-default-rtdb.firebaseio.com/users/' + user + '.json');
+    let d = await r.json();
+    if(!d || (d.peran||'').toUpperCase() !== 'RESELLER') return;
 
-  // 1. SEMBUNYIIN KARTU RESELLER - cari teks RESELLER GARDXIT
-  let all = document.querySelectorAll('*');
-  all.forEach(el=>{
-    if(el.children.length===0 && (el.textContent||'').toUpperCase().includes('RESELLER GARDXIT')){
-      // naik ke atas sampe ketemu yang ada tombol BELI SEKARANG
-      let p = el;
-      for(let i=0;i<8 && p;i++){
-        p = p.parentElement;
-        if(p && (p.innerText||'').includes('BELI SEKARANG')){ p.style.display='none'; break; }
-      }
-    }
-  });
+    // 1. SEMBUNYIIN PRODUK RESELLER - cari di semua elemen
+    document.querySelectorAll('div').forEach(card=>{
+      try{
+        let t = (card.innerText||'').toUpperCase();
+        if(t.includes('RESELLER GARDXIT') && t.includes('BELI SEKARANG') && !card.dataset.cek){
+          card.dataset.cek='1';
+          // cek ini kartu paling kecil yang ada BELI SEKARANG + RESELLER
+          card.style.display='none';
+        }
+      }catch(e){}
+    });
 
-  // 2. DISKON SEMUA TEKS Rp - pake text node biar pasti kena
-  let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  let nodes = [];
-  while(walker.nextNode()) nodes.push(walker.currentNode);
-  nodes.forEach(n=>{
-    if(n.nodeValue && n.nodeValue.includes('Rp') && !n.parentElement.dataset.doneDiskon){
-      let angka = parseInt(n.nodeValue.replace(/[^0-9]/g,''));
-      if(angka>1000){
-        n.parentElement.dataset.doneDiskon = '1';
-        n.nodeValue = n.nodeValue.replace(/Rp\s*[\d.,]+/, 'Rp ' + Math.round(angka*0.8).toLocaleString('id-ID'));
-      }
-    }
-  });
-
-  // 3. DISKON data-price juga buat modal
-  document.querySelectorAll('[data-price]').forEach(btn=>{
-    if(!btn.dataset.orig) btn.dataset.orig = btn.dataset.price;
-    btn.dataset.price = Math.round(parseInt(btn.dataset.orig)*0.8);
-  });
+    // 2. DISKON - cari elemen yang teks nya pendek dan ada Rp
+    document.querySelectorAll('div, span, b, p, h3, h4').forEach(el=>{
+      try{
+        let txt = el.innerText||'';
+        if(txt.includes('Rp') && txt.length<30 && !el.dataset.diskon){
+          let angka = parseInt(txt.replace(/[^0-9]/g,''));
+          if(angka>1000){
+            el.dataset.diskon='1';
+            el.innerText = txt.replace(/Rp\s*[\d.,]+/, 'Rp ' + Math.round(angka*0.8).toLocaleString('id-ID'));
+          }
+        }
+      }catch(e){}
+    });
+  }catch(e){}
 }
 setInterval(applyReseller, 1000);
 applyReseller();
