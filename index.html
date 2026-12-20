@@ -545,6 +545,7 @@ orderIdAktif = data.referensi || data.order_id || data.reference;
           clearInterval(cekInterval);
           document.getElementById('qrisTimer').textContent = '✅ PEMBAYARAN BERHASIL!';
           let _k = c.key || c.license || 'Cek WA Admin';
+if(typeof _k === 'string' && (_k.includes('insufficient_balance') || _k.includes('"success":false'))) _k = 'Stok Habis - Hubungi Admin';
 document.getElementById('keyVal').textContent = _k;
 document.getElementById('keyModal').classList.add('show');
 tutupModal();
