@@ -1407,30 +1407,36 @@ async function applyReseller(){
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
     if(((d.role||d.peran||'').toUpperCase())!=='RESELLER') return;
 
-    // SEMBUNYIIN FOTO CATBOX + KARTU + TOMBOL - 1 loop doang
-    document.querySelectorAll('img, button, div, span, a').forEach(function(el){
+    // SEMBUNYIIN - CUMA KARTU KECIL, JANGAN WADAH GEDE!
+    document.querySelectorAll('*').forEach(function(el){
       try{
-        let txt = (el.innerText||el.textContent||'').trim().toUpperCase();
-        // tombol filter
-        if(txt==='RESELLER GARDXIT' && el.children.length===0){
-          el.style.display='none';
-          if(el.parentElement) el.parentElement.style.display='none';
-        }
-        // foto catbox yang di dalam kartu reseller
-        if(el.tagName==='IMG'){
-          let p = el.parentElement;
-          for(let i=0;i<6 && p;i++){
-            if((p.innerText||'').toUpperCase().indexOf('RESELLER GARDXIT')>-1){
-              el.style.display='none';
-              p.style.display='none';
-              break;
-            }
-            p = p.parentElement;
+        if(el.children.length>0) return;
+        if((el.textContent||'').trim().toUpperCase()!=='RESELLER GARDXIT') return;
+        let p = el;
+        for(let i=0;i<5 && p;i++){
+          p = p.parentElement;
+          if(!p) break;
+          let txt = p.innerText||'';
+          // KUNCI NYA DI SINI: kalo teks nya > 600 huruf, berarti itu wadah gede, JANGAN SEMBUNYIIN!
+          if(txt.length>600) continue;
+          if(txt.includes('Rp') && (txt.includes('JOIN') || txt.includes('BELI'))){
+            p.style.setProperty('display','none','important');
+            break;
           }
         }
       }catch(e){}
     });
-    // DISKON - yang udah jalan tadi
+
+    // SEMBUNYIIN TOMBOL FILTER DOANG
+    document.querySelectorAll('button').forEach(function(b){
+      try{
+        if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT'){
+          b.style.setProperty('display','none','important');
+        }
+      }catch(e){}
+    });
+
+    // DISKON
     let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(function(n){
