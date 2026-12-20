@@ -1394,40 +1394,70 @@ setTimeout(function(){
 </script>
 
 <script>
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    try{ applyReseller(); }catch(e){}
+    setInterval(function(){ try{ applyReseller(); }catch(e){} }, 300);
+  }, 500);
+});
 async function applyReseller(){
   try{
     let u = localStorage.getItem('gardxitUser');
     if(!u) return;
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
-    let role = (d.role||d.peran||'').toUpperCase();
-    if(role!=='RESELLER') return;
+    if(((d.role||d.peran||'').toUpperCase())!=='RESELLER') return;
 
-    // DEBUG - cari semua teks yang ada Rp
-    let found = [];
-    let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let n; while(n=walker.nextNode()){
-      if((n.nodeValue||'').includes('Rp')) found.push(n.nodeValue.trim().slice(0,30));
-    }
-    let banner = document.getElementById('debug-harga');
-    if(!banner){
-      banner = document.createElement('div');
-      banner.id='debug-harga';
-      banner.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:red;color:white;padding:10px;font-size:12px;';
-      document.body.appendChild(banner);
-    }
-    banner.textContent = 'ROLE='+role+' | HARGA KETEMU ('+found.length+'): '+found.slice(0,5).join(' | ');
-
-    // SEMBUNYIIN FOTO - yang udah berhasil, jangan diubah
+    // 1. SEMBUNYIIN FOTO - yang udah berhasil
     document.querySelectorAll('img').forEach(function(img){
       if((img.src||'').indexOf('2v0uf1')>-1){
         img.style.setProperty('display','none','important');
         let p=img; for(let i=0;i<4 && p;i++){ p=p.parentElement; if(p && (p.innerText||'').indexOf('Rp')>-1 && (p.innerText||'').length<800){ p.style.setProperty('display','none','important'); break; } }
       }
     });
+    document.querySelectorAll('div').forEach(function(card){
+      let txt=card.innerText||'';
+      if(txt.toUpperCase().indexOf('RESELLER GARDXIT')>-1 && txt.indexOf('Rp')>-1 && txt.length>50 && txt.length<800){
+        let ada=false; card.querySelectorAll('div').forEach(function(c2){ let t2=c2.innerText||''; if(c2!==card && t2.toUpperCase().indexOf('RESELLER GARDXIT')>-1 && t2.indexOf('Rp')>-1 && t2.length>50 && t2.length<800) ada=true; });
+        if(!ada) card.style.setProperty('display','none','important');
+      }
+    });
+    document.querySelectorAll('button').forEach(function(b){ if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT') b.style.setProperty('display','none','important'); });
+
+    // 2. DISKON - CARA PISAH Rp + ANGKA
+    let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let nodes=[]; let nn; while(nn=walker.nextNode()) nodes.push(nn);
+    nodes.forEach(function(n,i){
+      try{
+        if(!n.parentElement) return;
+        if(n.parentElement.tagName==='SCRIPT' || n.parentElement.tagName==='STYLE') return;
+        if(n.parentElement.dataset && n.parentElement.dataset.dk) return;
+        let v = n.nodeValue||'';
+        // A. Rp + angka jadi satu
+        if(v.indexOf('Rp')>-1 && /[\d]/.test(v)){
+          let a = parseInt(v.replace(/[^0-9]/g,''));
+          if(a>1000){ if(n.parentElement.dataset) n.parentElement.dataset.dk='1'; n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(a*0.8).toLocaleString('id-ID')); return; }
+        }
+        // B. Rp doang, angka nya di node sebelahnya!
+        if(v.trim()==='Rp'){
+          for(let j=i+1;j<Math.min(i+4,nodes.length);j++){
+            let nxt = nodes[j];
+            if(!nxt.parentElement || nxt.parentElement.tagName==='SCRIPT') continue;
+            let tv = (nxt.nodeValue||'').trim();
+            if(/^\d{1,3}([.,]\d{3})+/.test(tv)){
+              let a = parseInt(tv.replace(/[^0-9]/g,''));
+              if(a>1000 && !nxt.parentElement.dataset.dk){
+                nxt.parentElement.dataset.dk='1';
+                nxt.nodeValue = nxt.nodeValue.replace(tv, Math.round(a*0.8).toLocaleString('id-ID'));
+              }
+              break;
+            }
+            if(tv!=='') break;
+          }
+        }
+      }catch(e){}
+    });
   }catch(e){}
 }
-setInterval(applyReseller,500);
-applyReseller();
 </script>
    
 </body>
