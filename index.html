@@ -1401,7 +1401,7 @@ async function applyReseller(){
     let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
     if(((d.role||d.peran||'').toUpperCase())!=='RESELLER') return;
 
-    // 1A. SEMBUNYIIN TOMBOL FILTER RESELLER GARDXIT
+    // 1A. SEMBUNYIIN TOMBOL FILTER
     document.querySelectorAll('button, a, div, span').forEach(el=>{
       try{
         if((el.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT' && el.children.length===0){
@@ -1411,7 +1411,31 @@ async function applyReseller(){
       }catch(e){}
     });
 
-    // 1B. SEMBUNYIIN KARTU PRODUK RESELLER GARDXIT
+    // 1B. SEMBUNYIIN FOTO CATBOX + KARTU NYA
+    document.querySelectorAll('img').forEach(img=>{
+      try{
+        let src = (img.src||'') + ' ' + (img.alt||'');
+        // cek 5 level ke atas, ada tulisan RESELLER GARDXIT gak?
+        let p = img;
+        let isReseller = false;
+        for(let i=0;i<6 && p;i++){ p = p.parentElement; if(p && (p.innerText||'').toUpperCase().includes('RESELLER GARDXIT')){ isReseller=true; break; } }
+        // atau alt / src nya ada reseller
+        if(src.toLowerCase().includes('reseller') || isReseller){
+          img.style.setProperty('display','none','important');
+          // sembunyiin wadah foto nya juga
+          let wadah = img.parentElement;
+          for(let i=0;i<5 && wadah;i++){
+            if((wadah.innerText||'').includes('Rp') || (wadah.innerText||'').toUpperCase().includes('RESELLER GARDXIT')){
+              wadah.style.setProperty('display','none','important');
+              break;
+            }
+            wadah = wadah.parentElement;
+          }
+        }
+      }catch(e){}
+    });
+
+    // 1C. SEMBUNYIIN KARTU PRODUK (yang lama, tetep dipake)
     document.querySelectorAll('*').forEach(el=>{
       try{
         if(el.children.length>0) return;
