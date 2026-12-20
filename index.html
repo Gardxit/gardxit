@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>GARDXIT STORE - GARDLIST</title>
+  <title>GARDXIT STORE - GARDLIST</
+                                   title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
     body { background: #0a0000; color: #fff; }
@@ -1671,25 +1672,364 @@ function bukaEditorHarga(role){
   });
 
   let old = document.getElementById('editor-harga');
-  if(old) old.remove();
+  if(old) old.remove();<script>
+const ROLE_KE_TIER = { USER: null, MEMBER: "BASIC", RESELLER: "REGULER", DEVELOPER: "VIP", ADMIN: "VIP" };
+const BOLEH_EDIT = { DEVELOPER: ["BASIC","REGULER","VIP"], RESELLER: ["BASIC"], MEMBER: [], USER: [] };
+const FOTO_RESELLER = "2v0uf1";
+const HARGA_AWAL = {
+  "REZZX MODS": {
+    "1600": { BASIC: 1000, REGULER: 900, VIP: 900 },
+    "3200": { BASIC: 2000, REGULER: 1900, VIP: 1800 },
+    "4000": { BASIC: 2600, REGULER: 2400, VIP: 2200 },
+    "6000": { BASIC: 3800, REGULER: 3500, VIP: 3400 },
+    "15200": { BASIC: 9700, REGULER: 9000, VIP: 8500 },
+    "27200": { BASIC: 17400, REGULER: 16000, VIP: 15200 },
+    "56000": { BASIC: 35800, REGULER: 33000, VIP: 31400 },
+    "79800": { BASIC: 50900, REGULER: 47000, VIP: 44600 },
+    "92000": { BASIC: 58900, REGULER: 54300, VIP: 51500 },
+  }
+};
+
+function getHarga(){
+  try{ let s = localStorage.getItem('gardxitHargaCustom'); if(s) return JSON.parse(s); }catch(e){}
+  return JSON.parse(JSON.stringify(HARGA_AWAL));
+}
+
+// SCAN BARU - UDAH DI FILTER, GAK NGACO LAGI!
+function scanProdukDariHTML(){
+  let produk = {};
+  let BLACKLIST = ['PEMBAYARAN','METODE','BAYAR','LOGOUT','LOGIN','GARDXIT','SALDO','TOP UP','MENU','CARI','SEMUA'];
+  document.querySelectorAll('div').forEach(function(card){
+    try{
+      let txt = (card.innerText||'').trim();
+      if(!txt.includes('Rp') || txt.length>800 || txt.length<30) return;
+      let lines = txt.split('\n').map(s=>s.trim()).filter(s=>s.length>2);
+      let nama = lines[0] || '';
+      // FILTER 1: Kalo nama nya harga, SKIP! Ini yang bikin Rp 11.000 jadi produk!
+      if(!nama) return;
+      if(nama.toUpperCase().startsWith('RP')) return;
+      if(/^\d/.test(nama)) return;
+      if(nama.length<3 || nama.length>40) return;
+      // FILTER 2: Kalo nama nya menu / pembayaran, SKIP!
+      let up = nama.toUpperCase();
+      for(let b of BLACKLIST){ if(up.includes(b)) return; }
+      // FILTER 3: Harus ada huruf, bukan angka doang
+      if(!/[A-Z]/i.test(nama)) return;
+      let hargaList = [...txt.matchAll(/Rp\s*([\d.,]+)/g)].map(m=>parseInt(m[1].replace(/[^0-9]/g,''))).filter(a=>a>500);
+      if(hargaList.length===0) return;
+      let adaAnak = false;
+      card.querySelectorAll('div').forEach(function(c2){
+        let t2 = (c2.innerText||'').trim();
+        if(c2!==card && t2.includes('Rp') && t2.length>30 && t2.length<800) adaAnak = true;
+      });
+      if(adaAnak) return;
+      if(!produk[nama]) produk[nama] = new Set();
+      hargaList.forEach(h=>produk[nama].add(h));
+    }catch(e){}
+  });
+  let hasil = {};
+  Object.keys(produk).forEach(function(nama){ hasil[nama] = [...produk[nama]].sort((a,b)=>a-b); });
+  return hasil;
+}
+
+function cariHarga(HARGA, namaProduk, normal, tier){
+  if(namaProduk && HARGA[namaProduk] && HARGA[namaProduk][String(normal)]) return HARGA[namaProduk][String(normal)][tier];
+  for(let prod in HARGA){ if(HARGA[prod][String(normal)] && HARGA[prod][String(normal)][tier]) return HARGA[prod][String(normal)][tier]; }
+  return null;
+}
+function cariNamaProdukDariElem(el){
+  let p = el;
+  for(let i=0;i<6 && p;i++){ p = p.parentElement; if(!p) break;
+    let txt = (p.innerText||'').trim();
+    if(txt.includes('Rp') && txt.length>30 && txt.length<800){
+      let lines = txt.split('\n').map(s=>s.trim()).filter(s=>s.length>2);
+      let nama = lines[0]||'';
+      if(nama.toUpperCase().startsWith('RP') || /^\d/.test(nama)) continue;
+      return nama;
+    }
+  }
+  return '';
+}
+
+window.addEventListener('load', function(){
+  setTimeout(function(){ try{ applyHarga(); }catch(e){} setInterval(function(){ try{ applyHarga(); }catch(e){} }, 100); }, 500);
+});
+
+async function applyHarga(){
+  try{
+    let u = localStorage.getItem('gardxitUser'); if(!u) return;
+    let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
+    let role = ((d.role||d.peran||'USER').toUpperCase());
+    let tier = ROLE_KE_TIER[role];
+    let HARGA = getHarga();
+    let boleh = BOLEH_EDIT[role] || [];
+    if(boleh.length>0 && !document.getElementById('btn-edit-harga')){
+      let menu = null;
+      document.querySelectorAll('div').forEach(function(el){ if((el.innerText||'').includes('Logout') && (el.innerText||'').length < 1000) menu = el; });
+      let btn = document.createElement('button');
+      btn.id = 'btn-edit-harga';
+      btn.textContent = role==='RESELLER' ? '✏️ EDIT HARGA BASIC' : '✏️ EDIT HARGA';
+      btn.style.cssText = 'width:100%;padding:12px;background:#ffcc00;color:#000;font-weight:bold;border:none;border-radius:10px;margin:8px 0;cursor:pointer;';
+      btn.onclick = function(){ bukaEditorHarga(role); };
+      if(menu) menu.appendChild(btn);
+      let fab = document.createElement('button');
+      fab.textContent = '✏️ HARGA';
+      fab.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:99999;background:#ffcc00;color:#000;font-weight:bold;padding:12px 16px;border:none;border-radius:50px;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer;';
+      fab.onclick = function(){ bukaEditorHarga(role); };
+      document.body.appendChild(fab);
+    }
+    if(role==='RESELLER'){
+      document.querySelectorAll('img').forEach(function(img){
+        if((img.src||'').indexOf(FOTO_RESELLER)>-1){
+          img.style.setProperty('display','none','important');
+          let p=img; for(let i=0;i<4 && p;i++){ p=p.parentElement; if(p && (p.innerText||'').indexOf('Rp')>-1 && (p.innerText||'').length<800){ p.style.setProperty('display','none','important'); break; } }
+        }
+      });
+      document.querySelectorAll('div').forEach(function(card){
+        let txt=card.innerText||'';
+        if(txt.toUpperCase().indexOf('RESELLER GARDXIT')>-1 && txt.indexOf('Rp')>-1 && txt.length>50 && txt.length<800){
+          let ada=false; card.querySelectorAll('div').forEach(function(c2){ let t2=c2.innerText||''; if(c2!==card && t2.toUpperCase().indexOf('RESELLER GARDXIT')>-1 && t2.indexOf('Rp')>-1 && t2.length>50 && t2.length<800) ada=true; });
+          if(!ada) card.style.setProperty('display','none','important');
+        }
+      });
+      document.querySelectorAll('button').forEach(function(b){ if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT') b.style.setProperty('display','none','important'); });
+    }
+    if(!tier) return;
+    let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let nodes=[]; let nn; while(nn=walker.nextNode()) nodes.push(nn);
+    nodes.forEach(function(n,i){
+      try{
+        if(!n.parentElement) return;
+        if(n.parentElement.tagName==='SCRIPT' || n.parentElement.tagName==='STYLE') return;
+        let v = n.nodeValue||'';
+        if(v.indexOf('Rp')>-1 && /[\d]/.test(v)){
+          let cur = parseInt(v.replace(/[^0-9]/g,''));
+          let nama = cariNamaProdukDariElem(n.parentElement);
+          let baru = cariHarga(HARGA, nama, cur, tier);
+          if(baru) n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+baru.toLocaleString('id-ID'));
+          return;
+        }
+        if(v.trim()==='Rp'){
+          for(let j=i+1;j<Math.min(i+4,nodes.length);j++){
+            let nxt = nodes[j];
+            if(!nxt.parentElement || nxt.parentElement.tagName==='SCRIPT') continue;
+            let tv = (nxt.nodeValue||'').trim();
+            if(/^\d{1,3}([.,]\d{3})+/.test(tv)){
+              let cur = parseInt(tv.replace(/[^0-9]/g,''));
+              let nama = cariNamaProdukDariElem(nxt.parentElement);
+              let baru = cariHarga(HARGA, nama, cur, tier);
+              if(baru) nxt.nodeValue = nxt.nodeValue.replace(tv, baru.toLocaleString('id-ID'));
+              break;
+            }
+            if(tv!=='') break;
+          }
+        }
+      }catch(e){}
+    });
+  }catch(e){}
+}
+
+function bukaEditorHarga(role){
+  let HARGA = getHarga();
+  let boleh = BOLEH_EDIT[role] || [];
+  let produkHTML = scanProdukDariHTML();
+  // REZZX MODS jangan di timpa sama scan! Pakai HARGA_AWAL aja!
+  Object.keys(produkHTML).forEach(function(nama){
+    if(nama==='REZZX MODS') return;
+    if(!HARGA[nama]) HARGA[nama] = {};
+    produkHTML[nama].forEach(function(hargaNormal){
+      if(!HARGA[nama][String(hargaNormal)]) HARGA[nama][String(hargaNormal)] = { BASIC: hargaNormal, REGULER: hargaNormal, VIP: hargaNormal };
+    });
+  });
+  let old = document.getElementById('editor-harga'); if(old) old.remove();
+  let modal = document.createElement('div');
+  modal.id = 'editor-harga';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.7);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:20px;';
+  let box = document.createElement('div');
+  box.style.cssText = 'background:#fff;width:100%;max-width:520px;border-radius:16px;padding:16px;color:#000;';
+  let judul = role==='RESELLER' ? '✏️ EDIT HARGA BASIC DOANG' <script>
+const ROLE_KE_TIER = { USER: null, MEMBER: "BASIC", RESELLER: "REGULER", DEVELOPER: "VIP", ADMIN: "VIP" };
+const BOLEH_EDIT = { DEVELOPER: ["BASIC","REGULER","VIP"], RESELLER: ["BASIC"], MEMBER: [], USER: [] };
+const FOTO_RESELLER = "2v0uf1";
+const HARGA_AWAL = {
+  "REZZX MODS": {
+    "1600": { BASIC: 1000, REGULER: 900, VIP: 900 },
+    "3200": { BASIC: 2000, REGULER: 1900, VIP: 1800 },
+    "4000": { BASIC: 2600, REGULER: 2400, VIP: 2200 },
+    "6000": { BASIC: 3800, REGULER: 3500, VIP: 3400 },
+    "15200": { BASIC: 9700, REGULER: 9000, VIP: 8500 },
+    "27200": { BASIC: 17400, REGULER: 16000, VIP: 15200 },
+    "56000": { BASIC: 35800, REGULER: 33000, VIP: 31400 },
+    "79800": { BASIC: 50900, REGULER: 47000, VIP: 44600 },
+    "92000": { BASIC: 58900, REGULER: 54300, VIP: 51500 },
+  }
+};
+
+function getHarga(){
+  try{ let s = localStorage.getItem('gardxitHargaCustom'); if(s) return JSON.parse(s); }catch(e){}
+  return JSON.parse(JSON.stringify(HARGA_AWAL));
+}
+
+// SCAN BARU - UDAH DI FILTER, GAK NGACO LAGI!
+function scanProdukDariHTML(){
+  let produk = {};
+  let BLACKLIST = ['PEMBAYARAN','METODE','BAYAR','LOGOUT','LOGIN','GARDXIT','SALDO','TOP UP','MENU','CARI','SEMUA'];
+  document.querySelectorAll('div').forEach(function(card){
+    try{
+      let txt = (card.innerText||'').trim();
+      if(!txt.includes('Rp') || txt.length>800 || txt.length<30) return;
+      let lines = txt.split('\n').map(s=>s.trim()).filter(s=>s.length>2);
+      let nama = lines[0] || '';
+      // FILTER 1: Kalo nama nya harga, SKIP! Ini yang bikin Rp 11.000 jadi produk!
+      if(!nama) return;
+      if(nama.toUpperCase().startsWith('RP')) return;
+      if(/^\d/.test(nama)) return;
+      if(nama.length<3 || nama.length>40) return;
+      // FILTER 2: Kalo nama nya menu / pembayaran, SKIP!
+      let up = nama.toUpperCase();
+      for(let b of BLACKLIST){ if(up.includes(b)) return; }
+      // FILTER 3: Harus ada huruf, bukan angka doang
+      if(!/[A-Z]/i.test(nama)) return;
+      let hargaList = [...txt.matchAll(/Rp\s*([\d.,]+)/g)].map(m=>parseInt(m[1].replace(/[^0-9]/g,''))).filter(a=>a>500);
+      if(hargaList.length===0) return;
+      let adaAnak = false;
+      card.querySelectorAll('div').forEach(function(c2){
+        let t2 = (c2.innerText||'').trim();
+        if(c2!==card && t2.includes('Rp') && t2.length>30 && t2.length<800) adaAnak = true;
+      });
+      if(adaAnak) return;
+      if(!produk[nama]) produk[nama] = new Set();
+      hargaList.forEach(h=>produk[nama].add(h));
+    }catch(e){}
+  });
+  let hasil = {};
+  Object.keys(produk).forEach(function(nama){ hasil[nama] = [...produk[nama]].sort((a,b)=>a-b); });
+  return hasil;
+}
+
+function cariHarga(HARGA, namaProduk, normal, tier){
+  if(namaProduk && HARGA[namaProduk] && HARGA[namaProduk][String(normal)]) return HARGA[namaProduk][String(normal)][tier];
+  for(let prod in HARGA){ if(HARGA[prod][String(normal)] && HARGA[prod][String(normal)][tier]) return HARGA[prod][String(normal)][tier]; }
+  return null;
+}
+function cariNamaProdukDariElem(el){
+  let p = el;
+  for(let i=0;i<6 && p;i++){ p = p.parentElement; if(!p) break;
+    let txt = (p.innerText||'').trim();
+    if(txt.includes('Rp') && txt.length>30 && txt.length<800){
+      let lines = txt.split('\n').map(s=>s.trim()).filter(s=>s.length>2);
+      let nama = lines[0]||'';
+      if(nama.toUpperCase().startsWith('RP') || /^\d/.test(nama)) continue;
+      return nama;
+    }
+  }
+  return '';
+}
+
+window.addEventListener('load', function(){
+  setTimeout(function(){ try{ applyHarga(); }catch(e){} setInterval(function(){ try{ applyHarga(); }catch(e){} }, 100); }, 500);
+});
+
+async function applyHarga(){
+  try{
+    let u = localStorage.getItem('gardxitUser'); if(!u) return;
+    let d = await (await fetch('https://gardxit-default-rtdb.asia-southeast1.firebasedatabase.app/users/'+u+'.json')).json();
+    let role = ((d.role||d.peran||'USER').toUpperCase());
+    let tier = ROLE_KE_TIER[role];
+    let HARGA = getHarga();
+    let boleh = BOLEH_EDIT[role] || [];
+    if(boleh.length>0 && !document.getElementById('btn-edit-harga')){
+      let menu = null;
+      document.querySelectorAll('div').forEach(function(el){ if((el.innerText||'').includes('Logout') && (el.innerText||'').length < 1000) menu = el; });
+      let btn = document.createElement('button');
+      btn.id = 'btn-edit-harga';
+      btn.textContent = role==='RESELLER' ? '✏️ EDIT HARGA BASIC' : '✏️ EDIT HARGA';
+      btn.style.cssText = 'width:100%;padding:12px;background:#ffcc00;color:#000;font-weight:bold;border:none;border-radius:10px;margin:8px 0;cursor:pointer;';
+      btn.onclick = function(){ bukaEditorHarga(role); };
+      if(menu) menu.appendChild(btn);
+      let fab = document.createElement('button');
+      fab.textContent = '✏️ HARGA';
+      fab.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:99999;background:#ffcc00;color:#000;font-weight:bold;padding:12px 16px;border:none;border-radius:50px;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer;';
+      fab.onclick = function(){ bukaEditorHarga(role); };
+      document.body.appendChild(fab);
+    }
+    if(role==='RESELLER'){
+      document.querySelectorAll('img').forEach(function(img){
+        if((img.src||'').indexOf(FOTO_RESELLER)>-1){
+          img.style.setProperty('display','none','important');
+          let p=img; for(let i=0;i<4 && p;i++){ p=p.parentElement; if(p && (p.innerText||'').indexOf('Rp')>-1 && (p.innerText||'').length<800){ p.style.setProperty('display','none','important'); break; } }
+        }
+      });
+      document.querySelectorAll('div').forEach(function(card){
+        let txt=card.innerText||'';
+        if(txt.toUpperCase().indexOf('RESELLER GARDXIT')>-1 && txt.indexOf('Rp')>-1 && txt.length>50 && txt.length<800){
+          let ada=false; card.querySelectorAll('div').forEach(function(c2){ let t2=c2.innerText||''; if(c2!==card && t2.toUpperCase().indexOf('RESELLER GARDXIT')>-1 && t2.indexOf('Rp')>-1 && t2.length>50 && t2.length<800) ada=true; });
+          if(!ada) card.style.setProperty('display','none','important');
+        }
+      });
+      document.querySelectorAll('button').forEach(function(b){ if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT') b.style.setProperty('display','none','important'); });
+    }
+    if(!tier) return;
+    let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let nodes=[]; let nn; while(nn=walker.nextNode()) nodes.push(nn);
+    nodes.forEach(function(n,i){
+      try{
+        if(!n.parentElement) return;
+        if(n.parentElement.tagName==='SCRIPT' || n.parentElement.tagName==='STYLE') return;
+        let v = n.nodeValue||'';
+        if(v.indexOf('Rp')>-1 && /[\d]/.test(v)){
+          let cur = parseInt(v.replace(/[^0-9]/g,''));
+          let nama = cariNamaProdukDariElem(n.parentElement);
+          let baru = cariHarga(HARGA, nama, cur, tier);
+          if(baru) n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+baru.toLocaleString('id-ID'));
+          return;
+        }
+        if(v.trim()==='Rp'){
+          for(let j=i+1;j<Math.min(i+4,nodes.length);j++){
+            let nxt = nodes[j];
+            if(!nxt.parentElement || nxt.parentElement.tagName==='SCRIPT') continue;
+            let tv = (nxt.nodeValue||'').trim();
+            if(/^\d{1,3}([.,]\d{3})+/.test(tv)){
+              let cur = parseInt(tv.replace(/[^0-9]/g,''));
+              let nama = cariNamaProdukDariElem(nxt.parentElement);
+              let baru = cariHarga(HARGA, nama, cur, tier);
+              if(baru) nxt.nodeValue = nxt.nodeValue.replace(tv, baru.toLocaleString('id-ID'));
+              break;
+            }
+            if(tv!=='') break;
+          }
+        }
+      }catch(e){}
+    });
+  }catch(e){}
+}
+
+function bukaEditorHarga(role){
+  let HARGA = getHarga();
+  let boleh = BOLEH_EDIT[role] || [];
+  let produkHTML = scanProdukDariHTML();
+  // REZZX MODS jangan di timpa sama scan! Pakai HARGA_AWAL aja!
+  Object.keys(produkHTML).forEach(function(nama){
+    if(nama==='REZZX MODS') return;
+    if(!HARGA[nama]) HARGA[nama] = {};
+    produkHTML[nama].forEach(function(hargaNormal){
+      if(!HARGA[nama][String(hargaNormal)]) HARGA[nama][String(hargaNormal)] = { BASIC: hargaNormal, REGULER: hargaNormal, VIP: hargaNormal };
+    });
+  });
+  let old = document.getElementById('editor-harga'); if(old) old.remove();
   let modal = document.createElement('div');
   modal.id = 'editor-harga';
   modal.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.7);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:20px;';
   let box = document.createElement('div');
   box.style.cssText = 'background:#fff;width:100%;max-width:520px;border-radius:16px;padding:16px;color:#000;';
   let judul = role==='RESELLER' ? '✏️ EDIT HARGA BASIC DOANG' : '✏️ EDIT HARGA - DEVELOPER';
-  let ket = role==='RESELLER' ? 'Reseller cuma bisa ubah BASIC. REGULER & VIP ke-kunci!' : 'BASIC=Member | REGULER=Reseller | VIP=Developer | Pilih produk di bawah!';
+  let ket = role==='RESELLER' ? 'Reseller cuma bisa ubah BASIC!' : 'BASIC=Member | REGULER=Reseller | VIP=Developer';
   let html = '<h3 style="margin:0 0 8px;">'+judul+'</h3><p style="font-size:12px;color:#666;margin:0 0 12px;">'+ket+'</p>';
-  html += '<p style="font-size:12px;background:#fff3cd;padding:8px;border-radius:8px;">Produk ke-detek: <b>'+Object.keys(HARGA).length+' produk</b> dari HTML lu!</p>';
-
-  // Dropdown pilih produk - biar gak pusing scroll semua!
+  html += '<p style="font-size:12px;background:#fff3cd;padding:8px;border-radius:8px;">Produk ke-detek: <b>'+Object.keys(HARGA).length+' produk</b></p>';
   html += '<label style="font-size:12px;font-weight:bold;">PILIH PRODUK:</label>';
   html += '<select id="pilih-produk" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:6px 0 12px;font-weight:bold;">';
-  Object.keys(HARGA).forEach(function(prod){
-    html += '<option value="'+prod+'">'+prod+'</option>';
-  });
+  Object.keys(HARGA).forEach(function(prod){ html += '<option value="'+prod+'">'+prod+'</option>'; });
   html += '</select>';
-
   Object.keys(HARGA).forEach(function(prod){
     html += '<div class="blok-produk" data-prod="'+prod+'" style="display:none;">';
     html += '<div style="background:#111;color:#fff;padding:8px 10px;border-radius:8px;font-weight:bold;margin:6px 0;">📦 '+prod+'</div>';
@@ -1706,35 +2046,30 @@ function bukaEditorHarga(role){
     });
     html += '</table></div>';
   });
-
   html += '<button id="save-harga" style="width:100%;padding:12px;background:#00c853;color:#fff;font-weight:bold;border:none;border-radius:10px;margin-top:14px;">💾 SIMPAN HARGA</button>';
+  html += '<button id="reset-harga" style="width:100%;padding:12px;background:#ff4444;color:#fff;font-weight:bold;border:none;border-radius:10px;margin-top:8px;">🔄 RESET KE HARGA AWAL (1.600 dll)</button>';
   html += '<button id="close-harga" style="width:100%;padding:12px;background:#eee;color:#000;font-weight:bold;border:none;border-radius:10px;margin-top:8px;">TUTUP</button>';
   box.innerHTML = html;
   modal.appendChild(box);
   document.body.appendChild(modal);
-
-  // Dropdown logic - tampilkan 1 produk aja!
   let select = document.getElementById('pilih-produk');
-  function tampilkanProduk(){
-    box.querySelectorAll('.blok-produk').forEach(function(b){
-      b.style.display = (b.dataset.prod===select.value) ? 'block' : 'none';
-    });
-  }
-  select.onchange = tampilkanProduk;
-  tampilkanProduk();
-
+  function tampilkanProduk(){ box.querySelectorAll('.blok-produk').forEach(function(b){ b.style.display = (b.dataset.prod===select.value) ? 'block' : 'none'; }); }
+  select.onchange = tampilkanProduk; tampilkanProduk();
   document.getElementById('close-harga').onclick = function(){ modal.remove(); };
+  document.getElementById('reset-harga').onclick = function(){
+    localStorage.removeItem('gardxitHargaCustom');
+    alert('Udah di-reset! Harga balik ke 1.600, 3.200, dll!');
+    modal.remove(); location.reload();
+  };
   document.getElementById('save-harga').onclick = function(){
     let baru = JSON.parse(JSON.stringify(HARGA));
     box.querySelectorAll('input:not([disabled])').forEach(function(inp){
       baru[inp.dataset.prod][inp.dataset.k][inp.dataset.t] = parseInt(inp.value.replace(/[^0-9]/g,'')) || 0;
     });
     localStorage.setItem('gardxitHargaCustom', JSON.stringify(baru));
-    alert('Harga tersimpan!');
-    modal.remove();
-    location.reload();
+    alert('Harga tersimpan!'); modal.remove(); location.reload();
   };
 }
-      </script>
+</script>
 </body>
 </html>
