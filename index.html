@@ -518,6 +518,13 @@ document.querySelectorAll('.btn-buy').forEach(btn=>{
     produkAktif = card.dataset.product;
     varianAktif = active.dataset.label;
     hargaAktif = Number(active.dataset.price);
+        let uidDiskon = localStorage.getItem('gardxitUser');
+    let rDiskon = '';
+    if(uidDiskon){ let sDiskon = await db.ref('users/' + uidDiskon).get(); rDiskon = ((sDiskon.val()||{}).role||'').toUpperCase(); }
+    let diskonPersen = 0;
+    if(rDiskon === 'VIP') diskonPersen = 0.15;
+    if(rDiskon === 'RESELLER') diskonPersen = 0.10;
+    hargaAktif = Math.round(hargaAktif * (1 - diskonPersen));
     variantIdAktif = active.dataset.variantId || '';
     document.getElementById('payModal').classList.add('show');
     document.getElementById('payProduct').textContent = produkAktif;
