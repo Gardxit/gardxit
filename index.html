@@ -531,6 +531,7 @@ document.getElementById('payPrice').textContent = 'Rp ' + hargaAktif.toLocaleStr
     document.getElementById('qrisTimer').textContent = '⏳ MEMBUAT QRIS...';
     document.getElementById('qrisImg').src = '';
     try{
+      alert('HARGA YANG DIKIRIM: ' + hargaAktif);
       let res = await fetch('/api/create', {method:'POST', headers:{'Content-Type':'application/json'}, body:   JSON.stringify({amount:hargaAktif, produk:produkAktif, variant_id:variantIdAktif})});
       let data = await res.json();
       if(!data.qr_url && !data.qr) throw new Error(data.message || 'Gagal buat QR');
