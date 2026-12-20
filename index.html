@@ -1423,8 +1423,7 @@ async function applyReseller(){
     });
     document.querySelectorAll('button').forEach(function(b){ if((b.textContent||'').trim().toUpperCase()==='RESELLER GARDXIT') b.style.setProperty('display','none','important'); });
 
-    // 2. DISKON 20% SEMUA PRODUK + GANTI VARIAN TETEP DISKON
-    // Kunci: simpen harga ASLI di dataset.orig, kalo harga berubah (ganti varian), diskon lagi!
+    // 2. DISKON 30% SEMUA PRODUK - 0.70 = 100% - 30%
     let walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let nodes=[]; let nn; while(nn=walker.nextNode()) nodes.push(nn);
     nodes.forEach(function(n,i){
@@ -1432,21 +1431,18 @@ async function applyReseller(){
         if(!n.parentElement) return;
         if(n.parentElement.tagName==='SCRIPT' || n.parentElement.tagName==='STYLE') return;
         let v = n.nodeValue||'';
-        // A. Rp + angka jadi satu
         if(v.indexOf('Rp')>-1 && /[\d]/.test(v)){
           let cur = parseInt(v.replace(/[^0-9]/g,''));
           if(cur<=1000) return;
           let el = n.parentElement;
           let orig = el.dataset.orig ? parseInt(el.dataset.orig) : 0;
-          let disc = Math.round(orig*0.8);
-          // kalo harga sekarang beda dari harga asli & beda dari harga diskon, berarti varian baru!
+          let disc = Math.round(orig*0.70);
           if(cur!==orig && cur!==disc){
             el.dataset.orig = cur;
-            n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(cur*0.8).toLocaleString('id-ID'));
+            n.nodeValue = v.replace(/Rp\s*[\d.,]+/, 'Rp '+Math.round(cur*0.70).toLocaleString('id-ID'));
           }
           return;
         }
-        // B. Rp doang, angka nya di sebelahnya
         if(v.trim()==='Rp'){
           for(let j=i+1;j<Math.min(i+4,nodes.length);j++){
             let nxt = nodes[j];
@@ -1457,10 +1453,10 @@ async function applyReseller(){
               if(cur>1000){
                 let el = nxt.parentElement;
                 let orig = el.dataset.orig ? parseInt(el.dataset.orig) : 0;
-                let disc = Math.round(orig*0.8);
+                let disc = Math.round(orig*0.70);
                 if(cur!==orig && cur!==disc){
                   el.dataset.orig = cur;
-                  nxt.nodeValue = nxt.nodeValue.replace(tv, Math.round(cur*0.8).toLocaleString('id-ID'));
+                  nxt.nodeValue = nxt.nodeValue.replace(tv, Math.round(cur*0.70).toLocaleString('id-ID'));
                 }
               }
               break;
